@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CourseForge AI | Learning roadmap planner</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f8f1;color:#152e28;font:16px/1.5 Arial,sans-serif}
+header,main,footer{width:min(1150px,90%);margin:auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{height:90px;border-bottom:1px solid #d5dcd2}
+.brand{font-size:23px;font-weight:bold;letter-spacing:-1px;display:flex;align-items:center;gap:8px}
+svg{width:34px}
+a{color:inherit;text-underline-offset:5px}
+button,input,select{font:inherit;border-radius:10px;padding:13px 15px}
+button{background:#173d31;color:white;border:none;cursor:pointer;font-weight:bold}
+button:hover{background:#28634c}
+button:disabled{opacity:.65;cursor:wait}
+main{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center;padding:75px 0}
+small{font:bold 12px monospace;text-transform:uppercase;letter-spacing:1.5px}
+h1{font:normal clamp(52px,5.6vw,80px)/1 Georgia;letter-spacing:-.055em;margin:20px 0}
+em{color:#347555}
+p{color:#52635c;margin:10px 0 24px}
+form{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+label{font-size:14px;font-weight:bold;min-width:0}
+input,select{display:block;width:100%;background:white;border:1px solid #b9c7bd;font-size:16px;font-weight:normal;margin-top:6px;color:inherit}
+form>*:first-child,form button,#status{grid-column:1/-1}
+#status{font-size:14px;color:#953622}
+#status:empty{display:none}
+section{background:#133a30;color:white;border-radius:25px;padding:clamp(22px,3vw,42px);overflow-wrap:anywhere}
+section small,summary span{color:#c4f68a}
+h2{font:normal 38px Georgia;letter-spacing:-1px;margin:24px 0 4px}
+#meta,section p,section li{color:#d3e4da;font-size:15px}
+#steps{margin-top:28px}
+details{border-top:1px solid #ffffff35;padding:19px 0}
+summary{cursor:pointer;font-weight:bold;display:flex;align-items:center;gap:14px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary span{font:14px monospace}
+summary:after{content:'+';margin-left:auto;color:#c4f68a;font-size:20px}
+details[open] summary:after{content:'−'}
+details p,ul{margin:8px 0 0 31px}
+ul{padding-left:18px}
+section button{background:transparent;border:1px solid #ffffff60;font-size:14px;padding:8px 12px}
+footer{border-top:1px solid #d5dcd2;padding:22px 0;font-size:14px}
+@media(max-width:820px){main{grid-template-columns:1fr;gap:36px;padding:40px 0}header{height:74px;font-size:14px}.brand{font-size:19px}form{gap:12px}select{padding-left:7px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#173d31"/><path fill="#c4f68a" d="M8 29h7V18h8v-7h9v7h-9v7h-8v7H8z"/></svg>CourseForge AI</div>
+<a href="#plan">View roadmap</a>
+</header>
+<main>
+<div>
+<small>AI learning planner</small>
+<h1>Pick a skill.<br><em>Find your path.</em></h1>
+<p>Tell us what you want to learn and how much time you have. Get a roadmap with topics to study and milestones to work toward.</p>
+<form id="planner">
+<label>What do you want to learn?
+<input name="topic" placeholder="Try Python for data analysis" required maxlength="100" pattern=".*\S.*"></label>
+<label>Experience level<select name="experience_level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
+<label>Hours per week<input type="number" name="weekly_hours" min="1" max="100" value="5" required></label>
+<button id="generate">Build my roadmap &nbsp; →</button>
+<div id="status" role="status"></div>
+</form>
+</div>
+<section id="plan" tabindex="-1" aria-labelledby="title">
+<div class="row"><small id="type"></small><button id="save">Save as text ↓</button></div>
+<h2 id="title"></h2>
+<div id="meta"></div>
+<div id="steps"></div>
+</section>
+</main>
+<footer>CourseForge AI<a href="#planner">Plan another skill ↑</a></footer>
+<script>
+const planner = document.querySelector('#planner')
+const generate = document.querySelector('#generate')
+const message = document.querySelector('#status')
+const steps = document.querySelector('#steps')
+const sample = {
+  topic: 'Python for data analysis', experience_level: 'Beginner', total_estimated_weeks: 6,
+  milestones: [
+    {title:'Learn Python basics', estimated_weeks:1, description:'Write a script to calculate the average daily sales for a small store.', key_topics:['Lists and loops','Functions']},
+    {title:'Clean a dataset', estimated_weeks:2, description:'Import a sales CSV and fix missing prices and duplicate orders.', key_topics:['pandas','Missing values']},
+    {title:'Explore sales trends', estimated_weeks:2, description:'Compare revenue across months and product categories.', key_topics:['Grouping records','Line charts']},
+    {title:'Present your findings', estimated_weeks:1, description:'Build a notebook explaining which products drove the most revenue.', key_topics:['Jupyter notebooks','Data storytelling']}
+  ]
+}
+
+function showPlan(plan, hours) {
+  document.querySelector('#type').textContent = plan === sample ? 'Sample roadmap' : 'Your roadmap'
+  document.querySelector('#title').textContent = plan.topic
+  const meta = plan.experience_level + ' · ' + hours + ' h/week · ' + plan.total_estimated_weeks + ' weeks'
+  document.querySelector('#meta').textContent = meta
+  steps.replaceChildren()
+  let notes = [plan.topic, meta]
+  plan.milestones.forEach((item, index) => {
+    const step = document.createElement('details')
+    step.open = index === 0
+    const heading = document.createElement('summary')
+    const number = document.createElement('span')
+    number.textContent = String(index + 1).padStart(2, '0')
+    heading.append(number, item.title)
+    const description = document.createElement('p')
+    description.textContent = item.estimated_weeks + (item.estimated_weeks === 1 ? ' week' : ' weeks') + ' · ' + item.description
+    const topics = document.createElement('ul')
+    for (const topic of item.key_topics) {
+      const line = document.createElement('li')
+      line.textContent = topic
+      topics.append(line)
+    }
+    step.append(heading, description, topics)
+    steps.append(step)
+    notes.push('', item.title, description.textContent, item.key_topics.join(', '))
+  })
+  document.querySelector('#save').onclick = () => {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([notes.join('\n')], {type:'text/plain'}))
+    link.download = 'CourseForge-roadmap.txt'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  }
+}
+
+planner.onsubmit = async event => {
+  event.preventDefault()
+  const data = Object.fromEntries(new FormData(planner))
+  data.topic = data.topic.trim()
+  data.weekly_hours = Number(data.weekly_hours)
+  generate.disabled = true
+  generate.textContent = 'Building your roadmap…'
+  message.textContent = ''
+  try {
+    const response = await fetch('/api/generate-roadmap', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(data), signal:AbortSignal.timeout(90000)
+    })
+    if (!response.ok) throw new Error()
+    const plan = await response.json()
+    if (!Array.isArray(plan.milestones) || !plan.milestones.length ||
+        !plan.milestones.every(item => Array.isArray(item.key_topics))) throw new Error()
+    showPlan(plan, data.weekly_hours)
+    document.querySelector('#plan').focus()
+  } catch {
+    message.textContent = 'Could not generate a roadmap. Check that the CourseForge API is connected and try again.'
+  } finally {
+    generate.disabled = false
+    generate.textContent = 'Build my roadmap →'
+  }
+}
+showPlan(sample, 5)
+</script>
+</body>
+</html>
